@@ -1510,7 +1510,7 @@ function routineBlock(){const t=todayStr();const {k,items}=routineFor(t);const d
   const n=items.filter(i=>done.includes(i)).length;
   return `<section class="panel stack" style="gap:4px">
     <div class="row" style="justify-content:space-between"><h2>오늘 루틴 <span class="sh-${k[0]} small">${k?RK_NAME(k):""}</span> <span class="label">${items.length?n+"/"+items.length:""}</span></h2><button class="ghost small" data-act="editRoutine">편집</button></div>
-    ${items.length?items.map(it=>`<label class="task ${done.includes(it)?"done":""}"><input type="checkbox" data-act="rchk" data-v="${esc(it)}" ${done.includes(it)?"checked":""}><span class="t">${esc(it)}</span>${workOK&&/시나리오|복기/.test(it)&&!/^\S*\s*(일주일|한 달)/.test(it)?`<button class="ghost small" style="margin-left:auto" data-act="goTrade" data-v="${/복기/.test(it)?"rv":"sc"}">쓰기 ›</button>`:""}</label>`).join(""):`<div class="empty">아직 루틴이 없어요. 편집을 눌러 매일 할 일이나 근무별로 챙길 일을 넣어 보세요.</div>`}
+    ${items.length?items.map(it=>`<label class="task ${done.includes(it)?"done":""}"><input type="checkbox" data-act="rchk" data-v="${esc(it)}" ${done.includes(it)?"checked":""}><span class="t">${esc(it)}</span>${false&&/시나리오|복기/.test(it)&&!/^\S*\s*(일주일|한 달)/.test(it)?`<button class="ghost small" style="margin-left:auto" data-act="goTrade" data-v="${/복기/.test(it)?"rv":"sc"}">쓰기 ›</button>`:""}</label>`).join(""):`<div class="empty">아직 루틴이 없어요. 편집을 눌러 매일 할 일이나 근무별로 챙길 일을 넣어 보세요.</div>`}
   </section>`;}
 function nowBlock(){const r=running();
   return r?`<button class="nowchip" data-act="goLog" style="--cc:${catColor(r.cat)}"><span class="cdot"></span>지금 <b>${esc(r.cat)}</b> <span class="mono">${hm((Date.now()-r.s)/6e4)}</span><span class="muted small" style="margin-left:auto">기록 보기 ›</span></button>`
@@ -1824,7 +1824,7 @@ const ICONS={
   log:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
   fib:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h18M3 9h18M3 13h18M3 17h18M3 21h18" opacity=".45"/><path d="M4 21 L10 6 L14 12 L20 4"/></svg>'
 };
-const TABS=[["today","오늘"],["tasks","할 일"],["log","기록"],["read","독서"],["cal","달력"],["stock","주식"]];
+const TABS=[["today","오늘"],["tasks","할 일"],["log","기록"],["read","독서"],["cal","달력"]];
 function renderTabs(){
   const nw=newShared().length;
   document.getElementById("tabs").innerHTML=TABS.filter(([k])=>k!=="stock"||workOK).map(([k,n])=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':""}>${ICONS[k]}<span>${n}</span>${k==="today"&&nw?'<span class="tdot" aria-label="새 일정"></span>':""}</button>`).join("");
@@ -1833,7 +1833,7 @@ function renderTabs(){
 function render(){
   renderTabs();
   const app=document.getElementById("app");
-  if(tab==="stock"&&!workOK)tab="today";
+  if(tab==="stock")tab="today";
   if(tab==="log"&&logSub==="book"){tab="read";logSub="day";}
   app.innerHTML=({today:vToday,tasks:vTasks,log:vLog,read:vRead,cal:vCal,stock:vStockWrap})[tab]();
   if(tab==="stock"&&stockSub==="fib") updateFib();
@@ -2075,7 +2075,7 @@ function vToday(){
       <div class="row" style="justify-content:space-between"><h2>함께 보는 일정</h2><button class="small" data-act="newShared">+ 함께</button></div>${grpErr?`<div class="note">${esc(grpErr)}</div>`:""}
       ${shv.length?shv.map(shRow).join(""):`<div class="empty">2주 안에 함께 볼 일정이 없어요. 여기 적은 일정은 공유한 사람도 볼 수 있어요.</div>`}
     </section>`:""}
-    ${workOK?`<section class="panel stack" style="gap:2px">
+    ${false&&workOK?`<section class="panel stack" style="gap:2px">
       <div class="row" style="justify-content:space-between"><h2>이번 주 주식 일정 <span class="label">나만 보기</span></h2><button class="small" data-act="newEvent">+ 일정</button></div>
       ${evs.length?evs.map(evRow).join(""):`<div class="empty">7일 안에 등록된 일정이 없어요. 실적 발표나 FOMC를 넣어 두세요.</div>`}
     </section>`:""}
