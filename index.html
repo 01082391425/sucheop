@@ -289,7 +289,8 @@ let SE=[], canShift=true, userNs=null, nameMap={};
 const fibForm={L:"",H:"",preset:"basic",filled:[false,false,false]};
 
 try{const raw=localStorage.getItem(LS); if(raw){Object.assign(S,JSON.parse(raw));}}catch(e){}
-if(migrate()){try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}}
+function wipeStock(){if(S.evWiped)return false;S.events=[];S.evWiped=1;return true;}
+if(migrate()|wipeStock()){try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}if(typeof pushSchedule==="function")setTimeout(()=>{try{pushSchedule();}catch(e){}},5000);}
 
 function todayStr(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function parseD(s){const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);}
@@ -341,7 +342,7 @@ function syncLabel(){return {local:"이 기기에 저장",synced:"계정에 저�
     if(snap.exists){
       const data=snap.data();
       let mig=false;
-      try{const st=JSON.parse(data.state);S=Object.assign(JSON.parse(JSON.stringify(DEFAULT)),st);mig=migrate();if(fixNightStart())mig=true;if(workOK&&ensureWorkLog(todayStr()))mig=true;
+      try{const st=JSON.parse(data.state);S=Object.assign(JSON.parse(JSON.stringify(DEFAULT)),st);mig=migrate();if(fixNightStart())mig=true;if(wipeStock())mig=true;if(workOK&&ensureWorkLog(todayStr()))mig=true;
         try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}}catch(e){}
       genRecurring(); setSync("synced"); render(); if(mig) pushRemote();
     }else{
