@@ -1,5 +1,5 @@
 name: push-alarms
-# 근무 수첩 푸시·텔레그램 알림: 5분마다 알림 예약을 읽어 보냄
+# 근무 수첩 푸시·텔레그램 알림: 5분마다 Firebase 알림 예약을 읽어 보냄
 on:
   schedule:
     - cron: "*/5 * * * *"
@@ -78,7 +78,7 @@ jobs:
                 await tgApi("sendMessage", { chat_id: tgChat, text: "✅ 근무 수첩 일정 알림이 연결됐어요.\n시간 있는 일정은 1시간 전·하루 전, 시간 없는 일정은 전날 밤 8시에 여기로 알려 드려요." }); }
               else tgStatus = "봇에게 온 메시지가 없음"; } }
           const isSched = k => /^(ev|evd|sh|new)-/.test(k);
-          let tgDocs = 0, tgSent = 0;
+          let tgDocs = 0, tgSent = 0, tgOld = 0;
           const tgNew = !!tgChat && !fs.existsSync("/tmp/tgchat/tested"); const upcoming = new Map();
           const docs = await list("push");
           console.log("구독", docs.length, "개");
@@ -102,7 +102,7 @@ jobs:
                 newSeen = Math.max(seen, ...evs.map(e => e.at || 0), NOW - 60e3); }
             }
             let changed = false;
-            if (P.tg && tgNew) { (P.items || []).filter(i => isSched(i.k) && i.t > NOW && i.t < NOW + 14 * 864e5).forEach(i => upcoming.set(i.title + i.body, i));
+            if ((P.tg || P.tg === undefined) && tgNew) { if (P.tg === undefined) tgOld++; (P.items || []).filter(i => isSched(i.k) && i.t > NOW && i.t < NOW + 14 * 864e5).forEach(i => upcoming.set(i.title + i.body, i));
               if (P.grp && P.grp.code) for (const e of await groupEvents(P.grp.code)) { const t = kst(e.date, e.time || "09:00"); if (e.date && t > NOW - 864e5 && t < NOW + 14 * 864e5) upcoming.set("g" + e.id, { t, title: `👨‍👩‍👧 ${e.title}`, body: `${e.date.slice(5).replace("-", "/")}${e.time ? " " + e.time : ""}${e.byName ? " · " + e.byName : ""}` }); } }
             if (P.tg) { tgDocs++;
               if (TG && tgChat) for (const it of due.filter(i => isSched(i.k) && !sent.has("tg:" + i.k)).sort((a, b) => a.t - b.t)) {
@@ -123,7 +123,7 @@ jobs:
               if (!r.ok) console.log("기록 실패", r.status);
             }
           }
-          if (tgNew && tgDocs && TG && tgChat && !DRY) { const L = [...upcoming.values()].filter(x => x.title.startsWith("👨") || true).sort((a, b) => a.t - b.t);
+          if (tgNew && (tgDocs || tgOld) && TG && tgChat && !DRY) { const L = [...upcoming.values()].filter(x => x.title.startsWith("👨") || true).sort((a, b) => a.t - b.t);
             const fmt = t => { const d = new Date(t + 9 * 36e5); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
             await tgApi("sendMessage", { chat_id: tgChat, text: L.length ? "📋 앞으로 2주 일정 알림 (테스트)\n" + L.slice(0, 30).map(x => `• ${x.title} — ${x.body || fmt(x.t)}`).join("\n") : "📋 앞으로 2주 안에 잡힌 일정이 없어요. (테스트)" }); fs.writeFileSync("/tmp/tgchat/tested", "1"); cacheDirty = true; }
           if (cacheDirty && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "cache=1\n");
