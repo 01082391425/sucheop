@@ -1,5 +1,5 @@
 name: push-alarms
-# 근무 수첩 푸시 알림: 5분마다 Firebase에서 알림 예약을 읽어 아이폰으로 보냄
+# 근무 수첩 푸시·텔레그램 알림: 5분마다 Firebase에서 알림 예약을 읽어 보냄
 on:
   schedule:
     - cron: "*/5 * * * *"
