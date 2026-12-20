@@ -1667,7 +1667,7 @@ let pushT=null,pushErr="";
 function pushSchedule(){if(!IS_APP||!pushSubJSON()||!FB_CONFIG)return;clearTimeout(pushT);pushT=setTimeout(()=>pushSync(false),15000);}
 async function pushSync(loud){const sj=pushSubJSON();if(!sj)return false;
   try{const o=pushOpt();const g=S.grp&&S.grp.code?{code:S.grp.code,uid:appUid(),ev:o.ev,evDay:o.evDay,shared:o.shared,newShared:o.newShared}:null;
-    const p=await pushEnc({v:1,sub:JSON.parse(sj),items:pushItems(),grp:g});const fs=await fbFS();
+    const p=await pushEnc({v:1,sub:JSON.parse(sj),items:pushItems(),grp:g,tg:!!workOK});const fs=await fbFS();
     await fs.collection("push").doc(pushId()).set({p,at:Date.now()},{merge:true});try{localStorage.setItem(PUSH_AT,String(Date.now()));}catch(e){}pushErr="";if(loud)toast("알림 예약을 맞췄어요");return true;}
   catch(e){pushErr="인터넷에 연결되면 알림 예약이 맞춰져요";if(loud)toast(pushErr);return false;}}
 function isStandalone(){return (window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;}
