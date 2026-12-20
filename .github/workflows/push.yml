@@ -74,6 +74,7 @@ jobs:
               else tgStatus = "봇에게 온 메시지가 없음"; } }
           const isSched = k => /^(ev|evd|sh|new)-/.test(k);
           let tgDocs = 0, tgSent = 0;
+          const tgNew = fs.existsSync("/tmp/tgchat/new"); const upcoming = new Map();
           const docs = await list("push");
           console.log("구독", docs.length, "개");
           for (const doc of docs) {
@@ -96,6 +97,8 @@ jobs:
                 newSeen = Math.max(seen, ...evs.map(e => e.at || 0), NOW - 60e3); }
             }
             let changed = false;
+            if (P.tg && tgNew) { (P.items || []).filter(i => isSched(i.k) && i.t > NOW && i.t < NOW + 14 * 864e5).forEach(i => upcoming.set(i.title + i.body, i));
+              if (P.grp && P.grp.code) for (const e of await groupEvents(P.grp.code)) { const t = kst(e.date, e.time || "09:00"); if (e.date && t > NOW - 864e5 && t < NOW + 14 * 864e5) upcoming.set("g" + e.id, { t, title: `👨‍👩‍👧 ${e.title}`, body: `${e.date.slice(5).replace("-", "/")}${e.time ? " " + e.time : ""}${e.byName ? " · " + e.byName : ""}` }); } }
             if (P.tg) { tgDocs++;
               if (TG && tgChat) for (const it of due.filter(i => isSched(i.k) && !sent.has("tg:" + i.k)).sort((a, b) => a.t - b.t)) {
                 if (DRY) { console.log("[DRY tg]", it.title); sent.add("tg:" + it.k); changed = true; continue; }
@@ -115,6 +118,9 @@ jobs:
               if (!r.ok) console.log("기록 실패", r.status);
             }
           }
+          if (tgNew && TG && tgChat && !DRY) { const L = [...upcoming.values()].filter(x => x.title.startsWith("👨") || true).sort((a, b) => a.t - b.t);
+            const fmt = t => { const d = new Date(t + 9 * 36e5); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+            await tgApi("sendMessage", { chat_id: tgChat, text: L.length ? "📋 앞으로 2주 일정 알림 (테스트)\n" + L.slice(0, 30).map(x => `• ${x.title} — ${x.body || fmt(x.t)}`).join("\n") : "📋 앞으로 2주 안에 잡힌 일정이 없어요. (테스트)" }); }
           // 텔레그램 상태 기록 (확인용, 비밀값 없음)
           const st = tgStatus || (tgDocs ? `연결됨 · 대상 ${tgDocs}개 · 이번에 ${tgSent}개 보냄` : "연결됨 · 텔레그램 대상 폰 없음(앱을 한 번 열어 주세요)");
           console.log("텔레그램:", st);
